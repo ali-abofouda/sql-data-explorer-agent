@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from langchain_core.messages import HumanMessage
 
-from sql_explorer.agent import build_sql_explorer_graph
-from sql_explorer.utils.db import DEFAULT_DB_PATH, ensure_sample_db
+from agent.graph import build_sql_explorer_graph
+from agent.utils.db import DEFAULT_DB_PATH, ensure_sample_db
 
 
 def run_query(graph, question: str, recursion_limit: int = 24) -> None:

@@ -1,6 +1,6 @@
 # SQL Data Explorer Agent
 
-An autonomous, self-correcting **SQLite Data Explorer** built with **LangGraph (`ReAct` Architecture)** following the official `LangGraph` modular layout (`src/` package + `utils/` + `langgraph.json` + decoupled `apps/`).
+An autonomous, self-correcting **SQLite Data Explorer** built with **LangGraph (`ReAct` Architecture)** following the official `LangGraph` modular layout (`agent/` + `utils/` + `langgraph.json` + decoupled `apps/`).
 
 ---
 
@@ -16,17 +16,16 @@ sql-data-explorer-agent/
 │   └── .gitkeep                   # Sample ecommerce.db generated on first run
 ├── docs/
 │   └── IMPLEMENTATION_PLAN.md
-├── src/
-│   └── sql_explorer/
-│       ├── __init__.py
-│       ├── agent.py               # Compiles StateGraph and exports `graph`
-│       └── utils/
-│           ├── config.py          # .env, LangSmith, and LLM provider setup
-│           ├── db.py              # Sample DB generator + read-only SQL guardrails
-│           ├── nodes.py           # Pure graph node functions and system prompt
-│           ├── state.py           # Explicit TypedDict AgentState
-│           └── tools.py           # list_tables, describe_table, run_readonly_sql
-├── apps/
+├── agent/
+│   ├── __init__.py
+│   ├── graph.py                   # Compiles StateGraph and exports `graph`
+│   └── utils/
+│       ├── config.py              # .env, LangSmith, and LLM provider setup
+│       ├── db.py                  # Sample DB generator + read-only SQL guardrails
+│       ├── nodes.py               # Pure graph node functions and system prompt
+│       ├── state.py               # Explicit TypedDict AgentState
+│       └── tools.py               # list_tables, describe_table, run_readonly_sql
+├── apps/                          # Presentation & execution layer
 │   ├── cli.py                     # CLI runner (--query / interactive / --db)
 │   └── streamlit_app.py           # Streamlit UI with schema browser & SQL trace
 └── tests/
@@ -67,14 +66,12 @@ Copy-Item .env.example .env
 ### Run the Streamlit Web UI
 
 ```powershell
-$env:PYTHONPATH="src"
 streamlit run apps/streamlit_app.py
 ```
 
 ### Run the CLI
 
 ```powershell
-$env:PYTHONPATH="src"
 python apps/cli.py --query "Which city generated the highest completed order revenue, and what is the top-selling product?"
 python apps/cli.py
 ```

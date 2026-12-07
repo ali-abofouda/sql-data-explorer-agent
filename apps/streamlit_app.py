@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import json
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import streamlit as st
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from sql_explorer.agent import build_sql_explorer_graph
-from sql_explorer.utils.db import DEFAULT_DB_PATH, ensure_sample_db
-from sql_explorer.utils.tools import build_sql_tools
+from agent.graph import build_sql_explorer_graph
+from agent.utils.db import DEFAULT_DB_PATH, ensure_sample_db
+from agent.utils.tools import build_sql_tools
 
 
 def _resolve_database() -> Path:

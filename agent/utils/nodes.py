@@ -6,7 +6,7 @@ from typing import Any
 
 from langchain_core.messages import AnyMessage, SystemMessage
 
-from sql_explorer.utils.state import AgentState
+from agent.utils.state import AgentState
 
 SYSTEM_PROMPT = """You are a careful SQL Data Analyst working with a SQLite database.
 Follow this workflow strictly:

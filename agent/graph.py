@@ -7,11 +7,11 @@ from pathlib import Path
 from langgraph.graph import START, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
-from sql_explorer.utils.config import get_llm, load_settings
-from sql_explorer.utils.db import DEFAULT_DB_PATH, ensure_sample_db
-from sql_explorer.utils.nodes import make_agent_node
-from sql_explorer.utils.state import AgentState
-from sql_explorer.utils.tools import build_sql_tools
+from agent.utils.config import get_llm, load_settings
+from agent.utils.db import DEFAULT_DB_PATH, ensure_sample_db
+from agent.utils.nodes import make_agent_node
+from agent.utils.state import AgentState
+from agent.utils.tools import build_sql_tools
 
 
 def build_sql_explorer_graph(db_path: Path = DEFAULT_DB_PATH):

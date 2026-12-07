@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from sql_explorer.utils.db import ensure_sample_db
-from sql_explorer.utils.tools import build_sql_tools
+from agent.utils.db import ensure_sample_db
+from agent.utils.tools import build_sql_tools
 
 
 @pytest.fixture()
