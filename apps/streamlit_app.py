@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import html
 import json
 import os
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
-
-import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -20,6 +20,85 @@ from agent.graph import build_sql_explorer_graph
 from agent.utils.config import load_settings
 from agent.utils.db import DEFAULT_DB_PATH, ensure_sample_db, execute_readonly_query
 from agent.utils.tools import build_sql_tools
+
+CUSTOM_CSS = """
+<style>
+    .block-container {
+        padding-top: 1.75rem;
+        padding-bottom: 2rem;
+        max-width: 1200px;
+    }
+    .hero-banner {
+        background: linear-gradient(135deg, #131926 0%, #0F172A 100%);
+        border: 1px solid rgba(16, 185, 129, 0.28);
+        border-radius: 14px;
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 1.25rem;
+    }
+    .hero-title {
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: #F9FAFB;
+        margin: 0;
+        letter-spacing: -0.02em;
+    }
+    .hero-subtitle {
+        color: #9CA3AF;
+        font-size: 0.92rem;
+        margin-top: 0.35rem;
+        margin-bottom: 0.7rem;
+    }
+    .status-pill {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #34D399;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        border-radius: 999px;
+        padding: 0.2rem 0.7rem;
+        margin-right: 0.45rem;
+    }
+    .kpi-card {
+        background: #131926;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 0.9rem 1.1rem;
+        margin-bottom: 1rem;
+    }
+    .kpi-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #9CA3AF;
+        margin-bottom: 0.25rem;
+    }
+    .kpi-value {
+        font-size: 1.18rem;
+        font-weight: 600;
+        color: #F3F4F6;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .trace-step {
+        border-left: 3px solid #10B981;
+        padding-left: 0.75rem;
+        margin: 0.6rem 0 0.35rem 0;
+        font-size: 0.88rem;
+        color: #D1D5DB;
+    }
+    div.stButton > button {
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        text-align: left;
+        transition: border-color 0.15s ease;
+    }
+    div.stButton > button:hover {
+        border-color: #10B981;
+    }
+</style>
+"""
 
 
 def _resolve_database() -> Path:
@@ -37,7 +116,7 @@ def _resolve_database() -> Path:
         type=["db", "sqlite", "sqlite3"],
     )
     if uploaded is None:
-        st.sidebar.info("No file uploaded yet; falling back to sample ecommerce.db.")
+        st.sidebar.info("No file uploaded yet; using sample ecommerce.db.")
         return ensure_sample_db(DEFAULT_DB_PATH)
 
     if st.session_state.get("uploaded_db_name") != uploaded.name:
@@ -71,14 +150,43 @@ def _get_schema_summary(db_path: Path) -> tuple[list[str], dict[str, dict[str, A
     return tables, metadata, total_rows
 
 
+def _render_hero() -> None:
+    """Render styled top header banner."""
+    st.markdown(
+        """
+        <div class="hero-banner">
+            <div class="hero-title">SQL Data Explorer Agent</div>
+            <div class="hero-subtitle">
+                Autonomous, self-correcting SQLite analytics powered by LangGraph ReAct
+            </div>
+            <span class="status-pill">Read-Only Guardrails Active</span>
+            <span class="status-pill">Self-Correcting SQL Loop</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def _render_kpis(db_path: Path, tables: list[str], total_rows: int) -> None:
-    """Display top-level database and model metrics."""
+    """Display styled KPI cards."""
     active_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Active Database", db_path.name)
-    col2.metric("Tables", len(tables))
-    col3.metric("Total Rows", f"{total_rows:,}")
-    col4.metric("Model", active_model)
+    cards = [
+        ("Active Database", db_path.name),
+        ("Tables", str(len(tables))),
+        ("Total Rows", f"{total_rows:,}"),
+        ("LLM Model", active_model),
+    ]
+    cols = st.columns(4)
+    for col, (label, value) in zip(cols, cards):
+        col.markdown(
+            f"""
+            <div class="kpi-card">
+                <div class="kpi-label">{html.escape(label)}</div>
+                <div class="kpi-value" title="{html.escape(value)}">{html.escape(value)}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
 
 def _maybe_render_chart(df: pd.DataFrame) -> None:
@@ -89,7 +197,7 @@ def _maybe_render_chart(df: pd.DataFrame) -> None:
     non_num_cols = [c for c in df.columns if c not in num_cols]
     if num_cols and non_num_cols:
         chart_df = df[[non_num_cols[0], num_cols[0]]].set_index(non_num_cols[0])
-        st.bar_chart(chart_df)
+        st.bar_chart(chart_df, color="#10B981")
 
 
 def _render_trace_and_tables(
@@ -105,14 +213,16 @@ def _render_trace_and_tables(
             if isinstance(msg, AIMessage) and msg.tool_calls:
                 for tc in msg.tool_calls:
                     step_num += 1
-                    st.markdown(f"**Step {step_num} — Tool Call:** `{tc['name']}`")
+                    st.markdown(
+                        f'<div class="trace-step"><strong>Step {step_num}</strong> — <code>{html.escape(tc["name"])}</code></div>',
+                        unsafe_allow_html=True,
+                    )
                     args = tc.get("args") or {}
                     if "query" in args:
                         st.code(args["query"], language="sql")
                     elif args:
                         st.json(args)
             elif isinstance(msg, ToolMessage):
-                st.markdown(f"**Observation (`{msg.name}`):**")
                 try:
                     payload = (
                         json.loads(msg.content)
@@ -177,7 +287,7 @@ def _render_schema_tab(
     st.divider()
     st.subheader("Read-Only SQL Playground")
     sql_input = st.text_area(
-        "Run a manual SELECT / WITH query (protected by the same read-only guardrails):",
+        "Run a manual SELECT / WITH query (protected by read-only guardrails):",
         value=f"SELECT * FROM {selected_table} LIMIT 10;",
         height=100,
     )
@@ -194,17 +304,16 @@ def _render_schema_tab(
 def main() -> None:
     load_settings()
     st.set_page_config(page_title="SQL Data Explorer Agent", layout="wide")
-    st.title("SQL Data Explorer Agent")
-    st.caption(
-        "Autonomous, self-correcting read-only SQLite analytics powered by LangGraph ReAct."
-    )
+    st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+
+    _render_hero()
 
     db_path = _resolve_database()
     tables, metadata, total_rows = _get_schema_summary(db_path)
 
     st.sidebar.divider()
     recursion_limit = st.sidebar.slider(
-        "Max ReAct Steps (recursion_limit)", min_value=8, max_value=40, value=24, step=2
+        "Max ReAct Steps", min_value=8, max_value=40, value=24, step=2
     )
 
     if st.sidebar.button("Clear Chat History", use_container_width=True):
