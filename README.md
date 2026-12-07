@@ -42,6 +42,13 @@ cp .env.example .env
 # Add GROQ_API_KEY (or GOOGLE_API_KEY) and optionally LANGSMITH_API_KEY
 ```
 
+### Run the Streamlit Web UI
+
+```powershell
+$env:PYTHONPATH="src"
+streamlit run src/sql_explorer/ui.py
+```
+
 ### Run a Single Query (Auto-generates sample `data/ecommerce.db`)
 
 ```powershell
