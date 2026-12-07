@@ -64,4 +64,23 @@ def build_sql_tools(db_path: Path) -> list[Any]:
         except (ValueError, sqlite3.Error) as exc:
             return {"error": str(exc)}
 
-    return [list_tables, describe_table, run_readonly_sql]
+    @tool
+    def get_database_schema() -> dict[str, Any]:
+        """Return all user tables and their columns in one call for fast schema discovery."""
+        tables = list_tables.invoke({})
+        schema: dict[str, Any] = {}
+        uri = f"file:{db_path.resolve()}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True)
+        conn.row_factory = sqlite3.Row
+        try:
+            for table in tables:
+                if table.isidentifier():
+                    schema[table] = [
+                        {"name": r["name"], "type": r["type"], "pk": bool(r["pk"])}
+                        for r in conn.execute(f"PRAGMA table_info({table})").fetchall()
+                    ]
+        finally:
+            conn.close()
+        return schema
+
+    return [get_database_schema, list_tables, describe_table, run_readonly_sql]

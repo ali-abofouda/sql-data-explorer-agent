@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pandas as pd
 import streamlit as st
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langgraph.errors import GraphRecursionError
 
 from agent.graph import build_sql_explorer_graph
 from agent.utils.config import load_settings
@@ -313,7 +314,7 @@ def main() -> None:
 
     st.sidebar.divider()
     recursion_limit = st.sidebar.slider(
-        "Max ReAct Steps", min_value=8, max_value=40, value=24, step=2
+        "Max ReAct Steps", min_value=12, max_value=50, value=24, step=2
     )
 
     if st.sidebar.button("Clear Chat History", use_container_width=True):
@@ -357,20 +358,26 @@ def main() -> None:
                 st.markdown(prompt)
 
             with st.chat_message("assistant"):
-                with st.spinner("Inspecting schema and running read-only SQL..."):
-                    graph = build_sql_explorer_graph(db_path)
-                    result = graph.invoke(
-                        {"messages": [HumanMessage(content=prompt)]},
-                        config={"recursion_limit": recursion_limit},
+                try:
+                    with st.spinner("Inspecting schema and running read-only SQL..."):
+                        graph = build_sql_explorer_graph(db_path)
+                        result = graph.invoke(
+                            {"messages": [HumanMessage(content=prompt)]},
+                            config={"recursion_limit": recursion_limit},
+                        )
+                    answer, _ = _render_trace_and_tables(
+                        result["messages"],
+                        key_prefix=f"new_{len(st.session_state['history'])}",
                     )
-                answer, _ = _render_trace_and_tables(
-                    result["messages"], key_prefix=f"new_{len(st.session_state['history'])}"
-                )
-                st.markdown(answer)
-
-            st.session_state["history"].append(
-                {"question": prompt, "messages": result["messages"], "answer": answer}
-            )
+                    st.markdown(answer)
+                    st.session_state["history"].append(
+                        {"question": prompt, "messages": result["messages"], "answer": answer}
+                    )
+                except GraphRecursionError:
+                    st.warning(
+                        f"Reached Max ReAct Steps ({recursion_limit}). "
+                        "Increase 'Max ReAct Steps' in the sidebar and try again."
+                    )
 
 
 if __name__ == "__main__":
