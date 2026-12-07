@@ -312,12 +312,18 @@ def main() -> None:
     db_path = _resolve_database()
     tables, metadata, total_rows = _get_schema_summary(db_path)
 
+    if st.session_state.get("active_db_key") != str(db_path):
+        st.session_state["active_db_key"] = str(db_path)
+        st.session_state["latest"] = None
+        st.session_state["history"] = []
+
     st.sidebar.divider()
     recursion_limit = st.sidebar.slider(
         "Max ReAct Steps", min_value=12, max_value=50, value=24, step=2
     )
 
-    if st.sidebar.button("Clear Chat History", use_container_width=True):
+    if st.sidebar.button("Clear Results", use_container_width=True):
+        st.session_state["latest"] = None
         st.session_state["history"] = []
         st.rerun()
 
@@ -344,16 +350,16 @@ def main() -> None:
     with tab_chat:
         if "history" not in st.session_state:
             st.session_state["history"] = []
-
-        for idx, item in enumerate(st.session_state["history"]):
-            with st.chat_message("user"):
-                st.markdown(item["question"])
-            with st.chat_message("assistant"):
-                _render_trace_and_tables(item["messages"], key_prefix=f"hist_{idx}")
-                st.markdown(item["answer"])
+        if "latest" not in st.session_state:
+            st.session_state["latest"] = None
 
         prompt = st.chat_input("Ask an analytics question about your database...") or selected_sample
         if prompt:
+            # Archive previous result before running the new query so the main view stays clean
+            if st.session_state["latest"] is not None:
+                st.session_state["history"].insert(0, st.session_state["latest"])
+                st.session_state["latest"] = None
+
             with st.chat_message("user"):
                 st.markdown(prompt)
 
@@ -367,17 +373,35 @@ def main() -> None:
                         )
                     answer, _ = _render_trace_and_tables(
                         result["messages"],
-                        key_prefix=f"new_{len(st.session_state['history'])}",
+                        key_prefix=f"latest_{len(st.session_state['history'])}",
                     )
                     st.markdown(answer)
-                    st.session_state["history"].append(
-                        {"question": prompt, "messages": result["messages"], "answer": answer}
-                    )
+                    st.session_state["latest"] = {
+                        "question": prompt,
+                        "messages": result["messages"],
+                        "answer": answer,
+                    }
                 except GraphRecursionError:
                     st.warning(
                         f"Reached Max ReAct Steps ({recursion_limit}). "
                         "Increase 'Max ReAct Steps' in the sidebar and try again."
                     )
+        elif st.session_state["latest"] is not None:
+            latest = st.session_state["latest"]
+            with st.chat_message("user"):
+                st.markdown(latest["question"])
+            with st.chat_message("assistant"):
+                _render_trace_and_tables(latest["messages"], key_prefix="latest_cached")
+                st.markdown(latest["answer"])
+
+        if st.session_state["history"] and st.toggle(
+            f"Show Previous Queries ({len(st.session_state['history'])})", value=False
+        ):
+            for idx, item in enumerate(st.session_state["history"]):
+                with st.container(border=True):
+                    st.markdown(f"**Q:** {item['question']}")
+                    st.markdown(item["answer"])
+                    _render_trace_and_tables(item["messages"], key_prefix=f"hist_{idx}")
 
 
 if __name__ == "__main__":
