@@ -44,15 +44,18 @@ cp .env.example .env
 
 ### Run a Single Query (Auto-generates sample `data/ecommerce.db`)
 
-```bash
-python -m src.cli --query "Which city generated the highest completed order revenue, and what is the top-selling product?"
+```powershell
+# PowerShell
+$env:PYTHONPATH="src"
+python -m sql_explorer.cli --query "Which city generated the highest completed order revenue, and what is the top-selling product?"
 ```
 
 ### Run Interactive Mode or Target Your Own SQLite DB
 
-```bash
-python -m src.cli
-python -m src.cli --db path/to/your_database.db
+```powershell
+$env:PYTHONPATH="src"
+python -m sql_explorer.cli
+python -m sql_explorer.cli --db path/to/your_database.db
 ```
 
 ### Run Tests

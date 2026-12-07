@@ -1,0 +1,10 @@
+[project]
+name = "sql-data-explorer-agent"
+version = "0.1.0"
+description = "Autonomous, self-correcting read-only SQLite Data Explorer built with LangGraph ReAct."
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

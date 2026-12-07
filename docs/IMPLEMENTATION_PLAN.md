@@ -33,11 +33,12 @@ flowchart LR
 
 | الملف | المسؤولية |
 | :--- | :--- |
-| `src/db.py` | إنشاء قاعدة البيانات التجريبية `ecommerce.db` (`customers`, `products`, `orders`, `order_items`) + دالة التحقق `validate_readonly_sql` + دالة التنفيذ الآمن `execute_readonly_query`. |
-| `src/tools.py` | تغليف 3 أدوات لـ `LangGraph`: `list_tables()`، `describe_table(table_name)`، `run_readonly_sql(query)` مع `Type Hints` و`Docstrings` دقيقة. |
-| `src/agent.py` | تعريف `AgentState`، تهيئة `ChatGroq` (مع `ChatGoogleGenerativeAI` كـ `Fallback`)، ربط الأدوات `bind_tools`، وتجميع `StateGraph` مع `LangSmith`. |
-| `src/cli.py` | واجهة سطر أوامر تدعم `--query` لسؤال واحد أو الوضع التفاعلي، مع `--db` لتمرير أي قاعدة `SQLite` أخرى. |
-| `tests/test_db_and_tools.py` | اختبارات `pytest` للتحقق من حظر أوامر التعديل، عمل `SELECT`، واكتشاف الجداول والتصحيح الذاتي. |
+| `src/sql_explorer/config.py` | تحميل متغيرات البيئة، إعداد `LangSmith`، وتهيئة `ChatGroq` / `ChatGoogleGenerativeAI`. |
+| `src/sql_explorer/db.py` | إنشاء قاعدة البيانات التجريبية `ecommerce.db` + دالة التحقق `validate_readonly_sql` + دالة التنفيذ الآمن `execute_readonly_query`. |
+| `src/sql_explorer/tools.py` | تغليف 3 أدوات لـ `LangGraph`: `list_tables()`، `describe_table(table_name)`، `run_readonly_sql(query)` مع `Type Hints` و`Docstrings` دقيقة. |
+| `src/sql_explorer/agent.py` | تعريف `AgentState`، ربط الأدوات `bind_tools`، وتجميع `StateGraph` بنمط `ReAct`. |
+| `src/sql_explorer/cli.py` | واجهة سطر أوامر تدعم `--query` لسؤال واحد أو الوضع التفاعلي، مع `--db` لتمرير أي قاعدة `SQLite` أخرى. |
+| `tests/` | اختبارات `pytest` (`test_db.py`, `test_tools.py`) للتحقق من حظر أوامر التعديل، عمل `SELECT`، واكتشاف الجداول والتصحيح الذاتي. |
 
 ---
 
