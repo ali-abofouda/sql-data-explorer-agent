@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from sql_explorer.db import ensure_sample_db, execute_readonly_query, validate_readonly_sql
+from sql_explorer.utils.db import ensure_sample_db, execute_readonly_query, validate_readonly_sql
 
 
 @pytest.fixture()

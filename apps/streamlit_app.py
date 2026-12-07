@@ -11,8 +11,8 @@ import streamlit as st
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from sql_explorer.agent import build_sql_explorer_graph
-from sql_explorer.db import DEFAULT_DB_PATH, ensure_sample_db
-from sql_explorer.tools import build_sql_tools
+from sql_explorer.utils.db import DEFAULT_DB_PATH, ensure_sample_db
+from sql_explorer.utils.tools import build_sql_tools
 
 
 def _resolve_database() -> Path:

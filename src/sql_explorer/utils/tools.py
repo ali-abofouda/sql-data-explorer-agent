@@ -8,7 +8,7 @@ from typing import Any
 
 from langchain_core.tools import tool
 
-from sql_explorer.db import execute_readonly_query
+from sql_explorer.utils.db import execute_readonly_query
 
 
 def build_sql_tools(db_path: Path) -> list[Any]:

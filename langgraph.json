@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "sql_explorer": "./src/sql_explorer/agent.py:graph"
+  },
+  "env": ".env"
+}

@@ -12,7 +12,7 @@ FORBIDDEN_SQL_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "ecommerce.db"
+DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent.parent.parent / "data" / "ecommerce.db"
 
 
 def ensure_sample_db(db_path: Path = DEFAULT_DB_PATH) -> Path:

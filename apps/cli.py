@@ -8,7 +8,7 @@ from pathlib import Path
 from langchain_core.messages import HumanMessage
 
 from sql_explorer.agent import build_sql_explorer_graph
-from sql_explorer.db import DEFAULT_DB_PATH, ensure_sample_db
+from sql_explorer.utils.db import DEFAULT_DB_PATH, ensure_sample_db
 
 
 def run_query(graph, question: str, recursion_limit: int = 24) -> None:
