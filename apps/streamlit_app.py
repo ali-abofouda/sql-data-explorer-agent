@@ -18,7 +18,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.errors import GraphRecursionError
 
 from agent.graph import build_sql_explorer_graph
-from agent.utils.config import load_settings
+from agent.utils.config import get_settings, load_settings
 from agent.utils.db import DEFAULT_DB_PATH, ensure_sample_db, execute_readonly_query
 from agent.utils.tools import build_sql_tools
 
@@ -170,7 +170,7 @@ def _render_hero() -> None:
 
 def _render_kpis(db_path: Path, tables: list[str], total_rows: int) -> None:
     """Display styled KPI cards."""
-    active_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+    active_model = get_settings().groq_model
     cards = [
         ("Active Database", db_path.name),
         ("Tables", str(len(tables))),
