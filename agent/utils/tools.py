@@ -9,6 +9,12 @@ from typing import Any
 from langchain_core.tools import tool
 
 from agent.utils.db import execute_readonly_query
+from agent.utils.schemas import (
+    ColumnInfo,
+    DescribeTableInput,
+    RunSqlInput,
+    SqlQueryResult,
+)
 
 
 def build_sql_tools(db_path: Path) -> list[Any]:
@@ -23,7 +29,7 @@ def build_sql_tools(db_path: Path) -> list[Any]:
         )
         return [row["name"] for row in rows]
 
-    @tool
+    @tool(args_schema=DescribeTableInput)
     def describe_table(table_name: str) -> dict[str, Any]:
         """Return column names, types, primary keys, and 3 sample rows for a given table."""
         if not table_name.isidentifier():
@@ -34,12 +40,12 @@ def build_sql_tools(db_path: Path) -> list[Any]:
         conn.row_factory = sqlite3.Row
         try:
             cols = [
-                {
-                    "name": row["name"],
-                    "type": row["type"],
-                    "nullable": not bool(row["notnull"]),
-                    "primary_key": bool(row["pk"]),
-                }
+                ColumnInfo(
+                    name=row["name"],
+                    type=row["type"],
+                    nullable=not bool(row["notnull"]),
+                    primary_key=bool(row["pk"]),
+                ).model_dump()
                 for row in conn.execute(f"PRAGMA table_info({table_name})").fetchall()
             ]
             if not cols:
@@ -52,7 +58,7 @@ def build_sql_tools(db_path: Path) -> list[Any]:
         finally:
             conn.close()
 
-    @tool
+    @tool(args_schema=RunSqlInput)
     def run_readonly_sql(query: str) -> dict[str, Any]:
         """Execute a single read-only SELECT or WITH SQL query and return up to 50 rows.
 
@@ -60,7 +66,7 @@ def build_sql_tools(db_path: Path) -> list[Any]:
         """
         try:
             rows = execute_readonly_query(db_path, query, max_rows=50)
-            return {"row_count": len(rows), "rows": rows}
+            return SqlQueryResult(row_count=len(rows), rows=rows).model_dump()
         except (ValueError, sqlite3.Error) as exc:
             return {"error": str(exc)}
 
